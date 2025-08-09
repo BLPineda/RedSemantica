@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+
+namespace RedSemanticaIA
+{
+    public class Program
+    {
+        static void Main(string[] args)
+        {
+            RedSemantica red = new RedSemantica();
+
+            Nodo ia = red.CrearNodo("Inteligencia Artificial");
+            Nodo ml = red.CrearNodo("Aprendizaje Automático (Machine Learning)");
+            Nodo dl = red.CrearNodo("Aprendizaje Profundo (Deep Learning)");
+
+            Nodo sup = red.CrearNodo("Aprendizaje Supervisado");
+            Nodo nosup = red.CrearNodo("Aprendizaje No Supervisado");
+            Nodo refuerzo = red.CrearNodo("Aprendizaje por Refuerzo");
+
+            Nodo clas = red.CrearNodo("Clasificación");
+            Nodo reg = red.CrearNodo("Regresión");
+            Nodo cluster = red.CrearNodo("Clustering");
+
+            Nodo algoritmos = red.CrearNodo("Algoritmos");
+            Nodo rna = red.CrearNodo("Redes Neuronales Artificiales");
+
+            Nodo cnn = red.CrearNodo("CNN (Redes Convolucionales)");
+            Nodo rnn = red.CrearNodo("RNN (Redes Recurrentes)");
+            Nodo gan = red.CrearNodo("GAN (Redes Generativas Adversarias)");
+
+            ia.AgregarArco(ml, "incluye");
+            ia.AgregarArco(dl, "incluye");
+
+            ml.AgregarArco(sup, "se divide en");
+            ml.AgregarArco(nosup, "se divide en");
+            ml.AgregarArco(refuerzo, "se divide en");
+            ml.AgregarArco(algoritmos, "se basa en");
+
+            sup.AgregarArco(clas, "utiliza");
+            sup.AgregarArco(reg, "utiliza");
+
+            nosup.AgregarArco(cluster, "utiliza");
+
+            dl.AgregarArco(rna, "se basa en");
+            dl.AgregarArco(cnn, "utiliza");
+            dl.AgregarArco(rnn, "utiliza");
+            dl.AgregarArco(gan, "utiliza");
+
+            Console.WriteLine("=== RED SEMÁNTICA DE INTELIGENCIA ARTIFICIAL ===");
+
+            Console.Write("\nIngrese un concepto para mapear sus relaciones: ");
+            string busqueda = Console.ReadLine();
+
+            Console.WriteLine("\nSeleccione el formato de salida:");
+            Console.WriteLine("1 - Texto estructurado");
+            Console.WriteLine("2 - Representación gráfica en consola");
+            Console.WriteLine("3 - Generar imagen PNG");
+            Console.Write("Opción: ");
+            string opcion = Console.ReadLine();
+
+            switch (opcion)
+            {
+                case "1":
+                    red.MostrarRelaciones(busqueda);
+                    break;
+
+                case "2":
+                    red.MostrarJerarquia(busqueda, 0, new HashSet<Nodo>());
+                    break;
+
+                case "3":
+                    string archivo = red.GenerarImagen(busqueda);
+                    Console.WriteLine($"Imagen generada: {archivo}");
+                    break;
+
+                default:
+                    Console.WriteLine("Opción inválida.");
+                    break;
+            }
+        }
+    }
+
+    public class Nodo
+    {
+        public string Etiqueta { get; set; }
+        public List<Arco> Arcos { get; set; }
+
+        public Nodo(string etiqueta)
+        {
+            Etiqueta = etiqueta;
+            Arcos = new List<Arco>();
+        }
+
+        public void AgregarArco(Nodo destino, string etiquetaArco)
+        {
+            Arcos.Add(new Arco(this, destino, etiquetaArco));
+        }
+    }
+
+    public class Arco
+    {
+        public Nodo Origen { get; set; }
+        public Nodo Destino { get; set; }
+        public string Etiqueta { get; set; }
+
+        public Arco(Nodo origen, Nodo destino, string etiqueta)
+        {
+            Origen = origen;
+            Destino = destino;
+            Etiqueta = etiqueta;
+        }
+
+        public override string ToString()
+        {
+            return $"{Origen.Etiqueta} -- {Etiqueta} --> {Destino.Etiqueta}";
+        }
+    }
+
+    public class RedSemantica
+    {
+        public List<Nodo> Nodos { get; set; }
+
+        public RedSemantica()
+        {
+            Nodos = new List<Nodo>();
+        }
+
+        public Nodo CrearNodo(string etiqueta)
+        {
+            var nodo = new Nodo(etiqueta);
+            Nodos.Add(nodo);
+            return nodo;
+        }
+
+        public void MostrarRelaciones(string concepto)
+        {
+            var nodo = Nodos.FirstOrDefault(n =>
+                n.Etiqueta.Equals(concepto, StringComparison.OrdinalIgnoreCase));
+
+            if (nodo == null)
+            {
+                Console.WriteLine($"No se encontró el concepto '{concepto}' en la red.");
+                return;
+            }
+
+            Console.WriteLine($"\nRelaciones de '{nodo.Etiqueta}':");
+            foreach (var arco in nodo.Arcos)
+            {
+                Console.WriteLine(arco);
+            }
+
+            var inversas = Nodos
+                .SelectMany(n => n.Arcos)
+                .Where(a => a.Destino == nodo)
+                .ToList();
+
+            foreach (var arco in inversas)
+            {
+                Console.WriteLine($"{arco.Origen.Etiqueta} -- {arco.Etiqueta} --> {arco.Destino.Etiqueta}");
+            }
+        }
+
+        public void MostrarJerarquia(string concepto, int nivel, HashSet<Nodo> visitados)
+        {
+            var nodo = Nodos.FirstOrDefault(n =>
+                n.Etiqueta.Equals(concepto, StringComparison.OrdinalIgnoreCase));
+
+            if (nodo == null || visitados.Contains(nodo))
+                return;
+
+            visitados.Add(nodo);
+            Console.WriteLine(new string(' ', nivel * 4) + nodo.Etiqueta);
+
+            foreach (var arco in nodo.Arcos)
+            {
+                Console.WriteLine(new string(' ', (nivel + 1) * 4) + $"[{arco.Etiqueta}] -> {arco.Destino.Etiqueta}");
+                MostrarJerarquia(arco.Destino.Etiqueta, nivel + 2, visitados);
+            }
+        }
+
+        public string GenerarImagen(string concepto)
+        {
+            var nodo = Nodos.FirstOrDefault(n =>
+                n.Etiqueta.Equals(concepto, StringComparison.OrdinalIgnoreCase));
+
+            if (nodo == null)
+            {
+                Console.WriteLine($"No se encontró el concepto '{concepto}' en la red.");
+                return null;
+            }
+
+            string dot = "digraph G {\nnode [shape=ellipse];\n";
+            var visitados = new HashSet<Nodo>();
+            GenerarDOT(nodo, ref dot, visitados);
+            dot += "}";
+
+            string dotFile = "red.dot";
+            string imgFile = "red.png";
+            File.WriteAllText(dotFile, dot);
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "dot",
+                Arguments = $"-Tpng {dotFile} -o {imgFile}",
+                CreateNoWindow = true,
+                UseShellExecute = false
+            }).WaitForExit();
+
+            return Path.GetFullPath(imgFile);
+        }
+
+        private void GenerarDOT(Nodo nodo, ref string dot, HashSet<Nodo> visitados)
+        {
+            if (visitados.Contains(nodo))
+                return;
+
+            visitados.Add(nodo);
+
+            foreach (var arco in nodo.Arcos)
+            {
+                dot += $"\"{nodo.Etiqueta}\" -> \"{arco.Destino.Etiqueta}\" [label=\"{arco.Etiqueta}\"];\n";
+                GenerarDOT(arco.Destino, ref dot, visitados);
+            }
+        }
+    }
+}
